@@ -1,5 +1,6 @@
-import { Trophy, BookOpen, Home, Sparkles } from 'lucide-react';
+import { Trophy, BookOpen, Home } from 'lucide-react';
 import { GAME_STAGES } from '../utils/gameLogic.js';
+import BrandLogo from './BrandLogo.jsx';
 
 export default function Navbar({
   stage,
@@ -21,9 +22,10 @@ export default function Navbar({
           onClick={onGoHome}
           className="flex items-center gap-2.5 text-left group cursor-pointer"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform">
-            <Sparkles className="w-5 h-5" />
-          </div>
+          <BrandLogo
+            size="sm"
+            className="group-hover:scale-105 transition-transform"
+          />
           <div>
             <span className="font-display block whitespace-nowrap text-sm sm:text-base font-extrabold tracking-wider text-amber-300">
               KALLAN &amp; POLICE

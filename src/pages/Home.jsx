@@ -10,6 +10,7 @@ import {
   Cpu,
 } from 'lucide-react';
 import { CharacterArtwork } from '../components/CharacterArtwork.jsx';
+import BrandLogo from '../components/BrandLogo.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 
 export default function Home({
@@ -54,6 +55,10 @@ export default function Home({
         {/* Hero Title Card */}
         <div className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-slate-900/75 p-6 sm:p-10 text-center shadow-2xl backdrop-blur-md">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+
+          <div className="mb-3 flex justify-center">
+            <BrandLogo size="lg" />
+          </div>
 
           <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-amber-300">
             <Sparkles className="w-3.5 h-3.5" />
