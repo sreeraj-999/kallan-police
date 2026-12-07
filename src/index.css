@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Cinzel', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-malayalam: 'Noto Sans Malayalam', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    background-color: #070b14;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-malayalam {
+  font-family: var(--font-malayalam);
+}
+
+/* Luxury casino-felt & royal navy backdrop */
+.bg-royal-felt {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212, 175, 55, 0.14), transparent),
+    radial-gradient(circle at 15% 85%, rgba(16, 185, 129, 0.08), transparent 45%),
+    radial-gradient(circle at 85% 75%, rgba(30, 58, 138, 0.16), transparent 45%),
+    linear-gradient(180deg, #070b14 0%, #0b1322 50%, #060a12 100%);
+}
+
+/* Ornate playing card cream texture */
+.card-cream {
+  background: linear-gradient(145deg, #fffdf7 0%, #f7f0dc 55%, #efe3c4 100%);
+}
+
+/* Ornate card back pattern */
+.card-back-pattern {
+  background-color: #0f1b33;
+  background-image:
+    radial-gradient(circle at center, rgba(212, 175, 55, 0.18) 0%, transparent 65%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(212, 175, 55, 0.07) 0px,
+      rgba(212, 175, 55, 0.07) 1px,
+      transparent 1px,
+      transparent 12px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(212, 175, 55, 0.07) 0px,
+      rgba(212, 175, 55, 0.07) 1px,
+      transparent 1px,
+      transparent 12px
+    );
+}
+
+/* 3D Card Flip utilities */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Animations */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pulseGold {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 28px 4px rgba(245, 158, 11, 0.25);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sirenGlow {
+  0%, 100% {
+    box-shadow: 0 0 25px rgba(59, 130, 246, 0.45), 0 0 60px rgba(37, 99, 235, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 35px rgba(239, 68, 68, 0.4), 0 0 70px rgba(59, 130, 246, 0.35);
+  }
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.5s ease-in-out infinite;
+}
+
+.animate-pulse-gold {
+  animation: pulseGold 2.4s ease-in-out infinite;
+}
+
+.animate-pop-in {
+  animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-siren {
+  animation: sirenGlow 1.8s ease-in-out infinite;
+}
+
+.confetti-dot {
+  animation: confettiFall 2.4s ease-in infinite;
+}
