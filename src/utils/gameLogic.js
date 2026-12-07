@@ -1,6 +1,8 @@
 import { distributeCharacters, MIN_PLAYERS } from './characterDistribution.js';
 import { applyRoundScores, findPlayerByCharacter } from './scoreCalculator.js';
 
+export const MIN_HUMAN_PLAYERS = 2;
+
 export const GAME_STAGES = {
   HOME: 'HOME',
   SETUP: 'SETUP',
@@ -14,17 +16,56 @@ export const GAME_STAGES = {
 };
 
 /**
- * Validates that player count is an integer >= MIN_PLAYERS (6).
+ * Validates that player count meets the minimum for the selected mode
+ * (2 for friends mode where bots fill to 4; 4 for total table/computer mode).
  */
-export function validatePlayerCount(count) {
+export function validatePlayerCount(count, minRequired = MIN_PLAYERS) {
   const num = Number(count);
-  if (!Number.isInteger(num) || num < MIN_PLAYERS) {
+  if (!Number.isInteger(num) || num < minRequired) {
     return {
       valid: false,
-      error: `Minimum ${MIN_PLAYERS} players are required to play Kallan & Police.`,
+      error: `Minimum ${minRequired} players are required.`,
     };
   }
   return { valid: true, error: '' };
+}
+
+/**
+ * Ensures at least MIN_PLAYERS (4) total participants by appending Computer players
+ * when 2 or 3 human players are playing in friends mode.
+ * Avoids colliding with any existing human player names.
+ */
+export function fillMissingWithComputer(humanEntries) {
+  const normalized = Array.isArray(humanEntries)
+    ? humanEntries.map((entry) =>
+        typeof entry === 'string'
+          ? { name: entry, isBot: false }
+          : { name: entry?.name ?? '', isBot: Boolean(entry?.isBot) }
+      )
+    : [];
+
+  if (normalized.length >= MIN_PLAYERS) {
+    return normalized;
+  }
+
+  const usedNames = new Set(
+    normalized.map((e) => e.name.trim().toLowerCase()).filter(Boolean)
+  );
+  const result = [...normalized];
+  let botIndex = 1;
+
+  while (result.length < MIN_PLAYERS) {
+    let candidate = `Computer ${botIndex}`;
+    while (usedNames.has(candidate.toLowerCase())) {
+      botIndex += 1;
+      candidate = `Computer ${botIndex}`;
+    }
+    usedNames.add(candidate.toLowerCase());
+    result.push({ name: candidate, isBot: true });
+    botIndex += 1;
+  }
+
+  return result;
 }
 
 /**
@@ -33,12 +74,12 @@ export function validatePlayerCount(count) {
  * - No empty/whitespace-only names
  * - No duplicate names (case-insensitive)
  */
-export function validatePlayerNames(rawNames) {
-  if (!Array.isArray(rawNames) || rawNames.length < MIN_PLAYERS) {
+export function validatePlayerNames(rawNames, minRequired = MIN_PLAYERS) {
+  if (!Array.isArray(rawNames) || rawNames.length < minRequired) {
     return {
       valid: false,
       errorsByIndex: {},
-      generalError: `Please add at least ${MIN_PLAYERS} players.`,
+      generalError: `Please add at least ${minRequired} players.`,
       cleanedNames: [],
     };
   }

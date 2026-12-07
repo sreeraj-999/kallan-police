@@ -17,6 +17,7 @@ import {
   submitPoliceGuess,
   endGameState,
   chooseComputerSuspect,
+  fillMissingWithComputer,
 } from '../src/utils/gameLogic.js';
 import {
   applyRoundScores,
@@ -296,4 +297,38 @@ test('Play vs Computer pre-marks bots as viewed and bot Police never selects its
   const nextRound = startNextRoundState(state);
   assert.equal(nextRound.viewedPlayerIds.length, 3);
   assert.equal(nextRound.viewedPlayerIds.includes(nextRound.players[0].id), false);
+});
+
+test('2-player and 3-player friends games auto-fill remaining seats with Computer up to 4', () => {
+  // 2 humans -> 2 bots added = 4 total
+  const twoPlayerEntries = fillMissingWithComputer(['Sreeraj', 'Arun']);
+  assert.equal(twoPlayerEntries.length, 4);
+  assert.equal(twoPlayerEntries.filter((e) => !e.isBot).length, 2);
+  assert.equal(twoPlayerEntries.filter((e) => e.isBot).length, 2);
+
+  const twoState = createNewGameState(twoPlayerEntries, 'friends');
+  assert.equal(twoState.players.length, 4);
+  assert.equal(twoState.viewedPlayerIds.length, 2);
+  const twoCounts = countCharacters(twoState.assignments);
+  assert.equal(twoCounts.RAJA, 1);
+  assert.equal(twoCounts.MANTHRI, 1);
+  assert.equal(twoCounts.POLICE, 1);
+  assert.equal(twoCounts.KALLAN, 1);
+
+  // 3 humans -> 1 bot added = 4 total
+  const threePlayerEntries = fillMissingWithComputer(['Sreeraj', 'Arun', 'Rahul']);
+  assert.equal(threePlayerEntries.length, 4);
+  assert.equal(threePlayerEntries.filter((e) => !e.isBot).length, 3);
+  assert.equal(threePlayerEntries.filter((e) => e.isBot).length, 1);
+
+  // 4+ humans -> no bots added
+  const fourPlayerEntries = fillMissingWithComputer(['A', 'B', 'C', 'D']);
+  assert.equal(fourPlayerEntries.length, 4);
+  assert.equal(fourPlayerEntries.filter((e) => e.isBot).length, 0);
+
+  // Avoids colliding with a human named "Computer 1"
+  const collisionSafe = fillMissingWithComputer(['Computer 1', 'Arun']);
+  assert.equal(collisionSafe.length, 4);
+  const uniqueNames = new Set(collisionSafe.map((e) => e.name.toLowerCase()));
+  assert.equal(uniqueNames.size, 4);
 });

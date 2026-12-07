@@ -13,17 +13,32 @@ import {
   User,
 } from 'lucide-react';
 import { MIN_PLAYERS } from '../utils/characterDistribution.js';
-import { validatePlayerCount, validatePlayerNames } from '../utils/gameLogic.js';
+import {
+  MIN_HUMAN_PLAYERS,
+  fillMissingWithComputer,
+  validatePlayerCount,
+  validatePlayerNames,
+} from '../utils/gameLogic.js';
 
-const PRESET_COUNTS = [4, 5, 6, 8, 10, 12];
+const FRIENDS_PRESETS = [2, 3, 4, 5, 6, 8, 10, 12];
+const COMPUTER_PRESETS = [4, 5, 6, 8, 10, 12];
 
 function buildInitialEntries(mode, initialPlayers) {
-  if (Array.isArray(initialPlayers) && initialPlayers.length >= MIN_PLAYERS) {
-    return initialPlayers.map((p) =>
-      typeof p === 'string'
-        ? { name: p, isBot: false }
-        : { name: p.name ?? '', isBot: Boolean(p.isBot) }
-    );
+  if (Array.isArray(initialPlayers) && initialPlayers.length > 0) {
+    if (mode === 'friends') {
+      const humans = initialPlayers
+        .filter((p) => (typeof p === 'string' ? true : !p.isBot))
+        .map((p) => ({ name: typeof p === 'string' ? p : p.name ?? '', isBot: false }));
+      if (humans.length >= MIN_HUMAN_PLAYERS) {
+        return humans;
+      }
+    } else if (initialPlayers.length >= MIN_PLAYERS) {
+      return initialPlayers.map((p) =>
+        typeof p === 'string'
+          ? { name: p, isBot: false }
+          : { name: p.name ?? '', isBot: Boolean(p.isBot) }
+      );
+    }
   }
   if (mode === 'computer') {
     return Array.from({ length: MIN_PLAYERS }, (_, idx) =>
@@ -41,25 +56,31 @@ export default function PlayerSetup({
   onStartGame,
   onCancel,
 }) {
+  const initialEntries = buildInitialEntries(initialMode, initialPlayers);
   const hasPrefilled =
-    Array.isArray(initialPlayers) && initialPlayers.length >= MIN_PLAYERS;
+    Array.isArray(initialPlayers) &&
+    initialPlayers.length >= MIN_PLAYERS &&
+    initialEntries.length >= (initialMode === 'friends' ? MIN_HUMAN_PLAYERS : MIN_PLAYERS);
 
   const [mode, setMode] = useState(initialMode);
   const [step, setStep] = useState(hasPrefilled ? 2 : 1);
-  const [playerCount, setPlayerCount] = useState(
-    hasPrefilled ? initialPlayers.length : MIN_PLAYERS
-  );
+  const [playerCount, setPlayerCount] = useState(initialEntries.length);
   const [countError, setCountError] = useState('');
-  const [entries, setEntries] = useState(() =>
-    buildInitialEntries(initialMode, initialPlayers)
-  );
+  const [entries, setEntries] = useState(initialEntries);
   const [nameErrors, setNameErrors] = useState({});
   const [generalError, setGeneralError] = useState('');
+
+  const minAllowedCount = mode === 'friends' ? MIN_HUMAN_PLAYERS : MIN_PLAYERS;
+  const presets = mode === 'friends' ? FRIENDS_PRESETS : COMPUTER_PRESETS;
 
   const handleModeSwitch = (nextMode) => {
     if (nextMode === mode) return;
     setMode(nextMode);
-    const count = Math.max(MIN_PLAYERS, Number(playerCount) || MIN_PLAYERS);
+    const nextMin = nextMode === 'friends' ? MIN_HUMAN_PLAYERS : MIN_PLAYERS;
+    const count = Math.max(nextMin, Number(playerCount) || nextMin);
+    setPlayerCount(count);
+    setCountError('');
+
     if (nextMode === 'computer') {
       setEntries((prev) =>
         Array.from({ length: count }, (_, idx) => {
@@ -102,18 +123,18 @@ export default function PlayerSetup({
   const handleCountChange = (value) => {
     if (value === '') {
       setPlayerCount('');
-      setCountError(`Minimum ${MIN_PLAYERS} players are required.`);
+      setCountError(`Minimum ${minAllowedCount} players are required.`);
       return;
     }
     const parsed = parseInt(value, 10);
     if (Number.isNaN(parsed)) return;
     setPlayerCount(parsed);
-    const check = validatePlayerCount(parsed);
+    const check = validatePlayerCount(parsed, minAllowedCount);
     setCountError(check.valid ? '' : check.error);
   };
 
   const handleStep1Continue = () => {
-    const check = validatePlayerCount(playerCount);
+    const check = validatePlayerCount(playerCount, minAllowedCount);
     if (!check.valid) {
       setCountError(check.error);
       return;
@@ -150,7 +171,7 @@ export default function PlayerSetup({
   };
 
   const handleRemovePlayerField = (index) => {
-    if (entries.length <= MIN_PLAYERS) return;
+    if (entries.length <= minAllowedCount) return;
     if (mode === 'computer' && index === 0) return;
     setEntries((prev) => prev.filter((_, idx) => idx !== index));
     setPlayerCount(entries.length - 1);
@@ -160,9 +181,7 @@ export default function PlayerSetup({
 
   const handleClearHumanNames = () => {
     setEntries((prev) =>
-      prev.map((entry, idx) =>
-        entry.isBot ? entry : { ...entry, name: idx === 0 && mode === 'computer' ? '' : '' }
-      )
+      prev.map((entry) => (entry.isBot ? entry : { ...entry, name: '' }))
     );
     setNameErrors({});
     setGeneralError('');
@@ -170,7 +189,10 @@ export default function PlayerSetup({
 
   const handleSubmitPlayers = (e) => {
     e.preventDefault();
-    const validation = validatePlayerNames(entries.map((entry) => entry.name));
+    const validation = validatePlayerNames(
+      entries.map((entry) => entry.name),
+      minAllowedCount
+    );
     if (!validation.valid) {
       setNameErrors(validation.errorsByIndex);
       setGeneralError(validation.generalError);
@@ -180,13 +202,24 @@ export default function PlayerSetup({
       name: validation.cleanedNames[idx],
       isBot: entry.isBot,
     }));
-    onStartGame(cleanedEntries, mode);
+    const finalEntries =
+      mode === 'friends' ? fillMissingWithComputer(cleanedEntries) : cleanedEntries;
+    onStartGame(finalEntries, mode);
   };
 
   const numericCount =
-    Number(playerCount) >= MIN_PLAYERS ? Number(playerCount) : MIN_PLAYERS;
-  const hasRani = numericCount >= 5;
-  const badanCount = Math.max(0, numericCount - 5);
+    Number(playerCount) >= minAllowedCount ? Number(playerCount) : minAllowedCount;
+  const totalTableCount = Math.max(MIN_PLAYERS, numericCount);
+  const autoBotPreviewCount =
+    mode === 'friends' && numericCount < MIN_PLAYERS ? MIN_PLAYERS - numericCount : 0;
+  const hasRani = totalTableCount >= 5;
+  const badanCount = Math.max(0, totalTableCount - 5);
+
+  const step2AutoBots =
+    mode === 'friends' && entries.length < MIN_PLAYERS
+      ? fillMissingWithComputer(entries).slice(entries.length)
+      : [];
+  const step2BotCount = step2AutoBots.length;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
@@ -221,7 +254,11 @@ export default function PlayerSetup({
       {/* Step Header */}
       <div className="mb-6 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-amber-300">
-          {mode === 'computer' ? <Cpu className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />}
+          {mode === 'computer' ? (
+            <Cpu className="w-3.5 h-3.5" />
+          ) : (
+            <Users className="w-3.5 h-3.5" />
+          )}
           Step {step} of 2
         </span>
         <h1 className="mt-3 font-display text-2xl sm:text-4xl font-extrabold text-amber-50">
@@ -235,6 +272,10 @@ export default function PlayerSetup({
           <p className="mt-2 text-sm text-slate-300">
             {mode === 'computer'
               ? 'Enter your name below. Computer opponents will play and investigate automatically.'
+              : step2BotCount > 0
+              ? `Enter ${entries.length} player names — ${step2BotCount} Computer ${
+                  step2BotCount === 1 ? 'player' : 'players'
+                } will automatically fill the remaining seats.`
               : 'Characters will be shuffled secretly once everyone is registered.'}
           </p>
         )}
@@ -247,7 +288,7 @@ export default function PlayerSetup({
             Quick Select Player Count
           </label>
           <div className="flex flex-wrap justify-center gap-2.5 mb-6">
-            {PRESET_COUNTS.map((count) => (
+            {presets.map((count) => (
               <button
                 key={count}
                 type="button"
@@ -269,10 +310,15 @@ export default function PlayerSetup({
               type="button"
               onClick={() =>
                 handleCountChange(
-                  String(Math.max(MIN_PLAYERS, (Number(playerCount) || MIN_PLAYERS) - 1))
+                  String(
+                    Math.max(
+                      minAllowedCount,
+                      (Number(playerCount) || minAllowedCount) - 1
+                    )
+                  )
                 )
               }
-              disabled={Number(playerCount) <= MIN_PLAYERS}
+              disabled={Number(playerCount) <= minAllowedCount}
               className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800 text-amber-300 hover:border-amber-400 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               aria-label="Decrease player count"
             >
@@ -281,7 +327,7 @@ export default function PlayerSetup({
 
             <input
               type="number"
-              min={MIN_PLAYERS}
+              min={minAllowedCount}
               value={playerCount}
               onChange={(e) => handleCountChange(e.target.value)}
               className="w-28 rounded-2xl border-2 border-amber-500/40 bg-slate-950 py-3 text-center font-display text-3xl font-black text-amber-300 focus:border-amber-400 focus:outline-none"
@@ -291,7 +337,9 @@ export default function PlayerSetup({
             <button
               type="button"
               onClick={() =>
-                handleCountChange(String((Number(playerCount) || MIN_PLAYERS) + 1))
+                handleCountChange(
+                  String((Number(playerCount) || minAllowedCount) + 1)
+                )
               }
               className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800 text-amber-300 hover:border-amber-400 cursor-pointer"
               aria-label="Increase player count"
@@ -310,7 +358,9 @@ export default function PlayerSetup({
           {/* Character Pool Preview */}
           <div className="mt-7 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400 text-center mb-3">
-              Character Distribution for {numericCount} Players
+              {autoBotPreviewCount > 0
+                ? `${numericCount} Friends + ${autoBotPreviewCount} Computer = ${totalTableCount} Players`
+                : `Character Distribution for ${totalTableCount} Players`}
             </p>
             <div className="flex flex-wrap justify-center gap-2 text-xs font-bold">
               <span className="rounded-lg bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 text-amber-300">
@@ -363,7 +413,9 @@ export default function PlayerSetup({
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs sm:text-sm font-bold text-amber-300">
-              {entries.length} Players Registered
+              {entries.length} {mode === 'friends' ? 'Human' : 'Total'}{' '}
+              {entries.length === 1 ? 'Player' : 'Players'}
+              {step2BotCount > 0 ? ` + ${step2BotCount} Computer` : ''}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -403,7 +455,13 @@ export default function PlayerSetup({
                         : 'border-slate-700 bg-slate-950 text-amber-300'
                     }`}
                   >
-                    {entry.isBot ? <Cpu className="w-4 h-4" /> : mode === 'computer' ? <User className="w-4 h-4" /> : index + 1}
+                    {entry.isBot ? (
+                      <Cpu className="w-4 h-4" />
+                    ) : mode === 'computer' ? (
+                      <User className="w-4 h-4" />
+                    ) : (
+                      index + 1
+                    )}
                   </span>
                   <input
                     type="text"
@@ -425,22 +483,41 @@ export default function PlayerSetup({
                         : 'border-slate-700 focus:border-amber-400'
                     }`}
                   />
-                  {entries.length > MIN_PLAYERS && !(mode === 'computer' && index === 0) && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePlayerField(index)}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/70 text-slate-400 hover:border-red-500/40 hover:text-red-400 transition-colors cursor-pointer"
-                      aria-label={`Remove Player ${index + 1}`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
+                  {entries.length > minAllowedCount &&
+                    !(mode === 'computer' && index === 0) && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePlayerField(index)}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/70 text-slate-400 hover:border-red-500/40 hover:text-red-400 transition-colors cursor-pointer"
+                        aria-label={`Remove Player ${index + 1}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                 </div>
                 {nameErrors[index] && (
                   <p className="mt-1 pl-12 text-xs font-medium text-red-400">
                     {nameErrors[index]}
                   </p>
                 )}
+              </div>
+            ))}
+
+            {/* Auto-filled Computer Slots Preview for 2 or 3 Friends */}
+            {step2AutoBots.map((bot, botIdx) => (
+              <div
+                key={`auto-bot-${botIdx}`}
+                className="flex items-center gap-2 opacity-85"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-950/60 text-sky-300">
+                  <Cpu className="w-4 h-4" />
+                </span>
+                <div className="flex w-full items-center justify-between rounded-xl border border-sky-500/25 bg-sky-950/25 px-4 py-2.5 text-sm font-semibold text-sky-200">
+                  <span>{bot.name}</span>
+                  <span className="rounded-full border border-sky-400/30 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                    Auto-Filled
+                  </span>
+                </div>
               </div>
             ))}
           </div>

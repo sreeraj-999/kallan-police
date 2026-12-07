@@ -3,9 +3,8 @@ import { CHARACTERS, CHARACTER_ORDER } from '../utils/characterDistribution.js';
 import CharacterCard from '../components/CharacterCard.jsx';
 
 const GAME_RULES = [
-  'Minimum four players are required to start a game (Raja, Manthri, Police, Kallan).',
-  'With five players, Rani joins the court (Raja, Rani, Manthri, Police, Kallan).',
-  'With six or more players, all remaining players receive Badan.',
+  'Play with 2 or more friends (2 friends add 2 Computer players; 3 friends add 1 Computer player to form 4 players), or play solo vs Computer.',
+  '4-player games include Raja, Manthri, Police, and Kallan; 5-player games add Rani; 6+ player games add Badan for all extra players.',
   'Characters are randomly shuffled and distributed at the start of every round.',
   'Players privately view their own character card one by one without showing anyone else.',
   'Once everyone has viewed their card, the Police reveals themselves and must identify the Kallan.',

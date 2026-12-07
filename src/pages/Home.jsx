@@ -155,7 +155,7 @@ export default function Home({
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-500">
-          Play on Mobile or Computer • Pass &amp; Play or Vs Computer • Min 4 players • Unlimited rounds
+          Play on Mobile or Computer • 2+ Friends or Vs Computer • Unlimited rounds
         </p>
         <p className="mt-2 text-center text-xs font-semibold text-amber-300/80">
           Created by <span className="font-bold text-amber-300">Sreeraj</span>
