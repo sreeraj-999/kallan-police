@@ -231,13 +231,13 @@ export default function PlayerSetup({
             ? 'Your Name & Computer Opponents'
             : 'Enter Player Names'}
         </h1>
-        <p className="mt-2 text-sm text-slate-300">
-          {step === 1
-            ? 'Minimum 4 players required. 5th player adds Rani; 6+ players add Badan.'
-            : mode === 'computer'
-            ? 'Enter your name below. Computer opponents will play and investigate automatically.'
-            : 'Characters will be shuffled secretly once everyone is registered.'}
-        </p>
+        {step === 2 && (
+          <p className="mt-2 text-sm text-slate-300">
+            {mode === 'computer'
+              ? 'Enter your name below. Computer opponents will play and investigate automatically.'
+              : 'Characters will be shuffled secretly once everyone is registered.'}
+          </p>
+        )}
       </div>
 
       {step === 1 ? (
